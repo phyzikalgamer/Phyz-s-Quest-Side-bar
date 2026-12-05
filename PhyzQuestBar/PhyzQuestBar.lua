@@ -813,12 +813,17 @@ end
 ---------------------------------------------------------------------------
 -- Actions on a quest
 ---------------------------------------------------------------------------
-function QSB.IsActive(q)
-    if db and db.settings.followPhyzLeveling then return db.guideQuestIDs and db.guideQuestIDs[q.questID] or false end
-    if C_SuperTrack and C_SuperTrack.GetSuperTrackedQuestID then
-        return C_SuperTrack.GetSuperTrackedQuestID() == q.questID
+function QSB.SelectionKind(q)
+    if db and db.activeQuestID == q.questID then return "manual" end
+    if db and db.settings.followPhyzLeveling and db.guideQuestIDs and db.guideQuestIDs[q.questID] then
+        return "guide"
     end
-    return db and db.activeQuestID == q.questID
+    if db and not db.settings.followPhyzLeveling and C_SuperTrack and C_SuperTrack.GetSuperTrackedQuestID
+        and C_SuperTrack.GetSuperTrackedQuestID() == q.questID then return "manual" end
+end
+
+function QSB.IsActive(q)
+    return QSB.SelectionKind(q) ~= nil
 end
 
 function QSB.SyncLevelingQuest()
@@ -842,21 +847,17 @@ function QSB.SyncLevelingQuest()
     if changed then
         db.guideQuestID = id
         if db.settings.followPhyzLeveling and C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID then
-            C_SuperTrack.SetSuperTrackedQuestID(id or 0)
+            C_SuperTrack.SetSuperTrackedQuestID(db.activeQuestID or id or 0)
         end
         QSB.QueueRefresh()
     end
 end
 
 function QSB.ToggleActive(q)
-    if db.settings.followPhyzLeveling then
-        Print("Active quest follows Phyz Leveling. Turn this off in settings to select a quest manually.")
-        return
-    end
-    local id = QSB.IsActive(q) and 0 or q.questID
+    local id = QSB.SelectionKind(q) == "manual" and 0 or q.questID
     db.activeQuestID = id > 0 and id or nil
     if C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID then
-        C_SuperTrack.SetSuperTrackedQuestID(id)
+        C_SuperTrack.SetSuperTrackedQuestID(db.activeQuestID or (db.settings.followPhyzLeveling and db.guideQuestID) or 0)
     end
     QSB.QueueRefresh()
 end

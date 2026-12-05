@@ -16,7 +16,9 @@ local combat = false
 function InCombatLockdown() return combat end
 local function Frame(shown)
     return {
-        shown=shown, hooks={},
+        shown=shown, hooks={}, alpha=0.8,
+        GetAlpha=function(self) return self.alpha end,
+        SetAlpha=function(self,a) self.alpha=a end,
         HookScript=function(self,event,fn) self.hooks[event]=fn end,
         IsShown=function(self) return self.shown end,
         Hide=function(self) assert(not combat); self.shown=false end,
@@ -43,7 +45,15 @@ assert(not WatchFrame.shown) -- Do not show an initially hidden frame.
 db.settings.hideTracker=true
 combat=true
 UI.ApplyTracker()
-assert(ObjectiveTrackerFrame.shown) -- No protected mutation in combat.
+assert(ObjectiveTrackerFrame.shown and ObjectiveTrackerFrame.alpha == 0) -- Fade without protected mutation.
+db.hidden=true
+combat=false
+UI.ApplyTracker(true)
+assert(ObjectiveTrackerFrame.shown and ObjectiveTrackerFrame.alpha == 0.8)
+ObjectiveTrackerFrame:Show()
+assert(ObjectiveTrackerFrame.shown) -- Hooks respect a closed sidebar.
+db.hidden=nil
+combat=true
 combat=false
 UI.ApplyTracker()
 assert(not ObjectiveTrackerFrame.shown)

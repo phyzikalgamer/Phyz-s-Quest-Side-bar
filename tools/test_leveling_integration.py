@@ -24,7 +24,7 @@ local ids = PhyzQuestBar.LevelingQuestIDs()
 assert(#ids == 3 and ids[1] == 201 and ids[2] == 101 and ids[3] == 999)
 ''')
 core = (root / 'PhyzQuestBar' / 'PhyzQuestBar.lua').read_text()
-selection = core[core.index('function QSB.IsActive(q)'):core.index('function QSB.ToggleActive(q)')]
+selection = core[core.index('function QSB.SelectionKind(q)'):core.index('function QSB.HasVoice(q)')]
 lua.execute('''
 local QSB = PhyzQuestBar
 local db = {settings={followPhyzLeveling=true}}
@@ -37,6 +37,14 @@ C_SuperTrack = {SetSuperTrackedQuestID=function(id) selectedArrow=id end}
 ''' + selection + '''
 QSB.SyncLevelingQuest()
 assert(selectedArrow == 201)
+assert(QSB.SelectionKind({questID=201}) == "guide")
+QSB.ToggleActive({questID=101})
+assert(selectedArrow == 101 and QSB.SelectionKind({questID=101}) == "manual")
+QSB.SyncLevelingQuest()
+assert(selectedArrow == 101)
+QSB.ToggleActive({questID=101})
+assert(selectedArrow == 201 and QSB.SelectionKind({questID=101}) == "guide")
+refreshes = 1
 assert(QSB.IsActive({questID=101}) and QSB.IsActive({questID=201}))
 assert(not QSB.IsActive({questID=999})) -- Guide quest missing from quest log.
 QSB.SyncLevelingQuest()

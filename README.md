@@ -61,7 +61,7 @@ The quest bar can be used on its own. Additional addons provide these features:
 
 With Phyz Leveling installed and enabled, **Follow Phyz Leveling step** is on by default unless you previously disabled it. The quest bar reads the leveling addon's live active steps, including sticky objectives, and highlights matching quests already in your quest log. The current step takes priority for the quest arrow.
 
-Selected quests have a glowing icon, gold left edge and subtle background tint. Turn this setting off to select quests manually. Your choice is remembered.
+Manually selected quests have a yellow circle and title. Guide quests have a blue circle and title. You can select a quest manually while following the guide; your manual choice takes priority for the quest arrow. Click its circle again to return the arrow to the guide.
 
 No changes to Phyz Leveling's files are required. The legacy bridge under `integration/` is retained for compatibility with older setups.
 

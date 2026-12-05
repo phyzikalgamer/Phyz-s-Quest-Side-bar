@@ -432,26 +432,30 @@ local function FillQuest(r, q, width, showDetails)
     r.quest = q
     r:SetWidth(width)
     r.icon:SetTexture(q.complete and ICON_COMPLETE or ICON_INCOMPLETE)
-    local active = QSB.IsActive(q)
+    local selection = QSB.SelectionKind(q)
+    local active = selection ~= nil
+    local red, green, blue = 1, 0.82, 0
+    if selection == "guide" then red, green, blue = 0.25, 0.65, 1 end
     if Questie then
         r.icon:SetTexture("Interface\\AddOns\\Questie\\Icons\\poi_" .. (q.complete and "complete" or "incomplete") .. (active and "_focused" or "") .. ".png")
     elseif not q.complete then
         r.icon:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
     end
     r.focus.dots:SetShown(not Questie and not q.complete)
-    r.focus.dots:SetTextColor(1, 0.82, 0)
+    r.focus.dots:SetTextColor(red, green, blue)
     -- Questie's focused circular artwork already supplies the selected state.
     -- Square additive glows and full-row washes clash with the transparent tracker.
     r.active:Hide()
     r.activeEdge:Hide()
-    r.focus.glow:Hide()
+    r.focus.glow:SetVertexColor(red, green, blue)
+    r.focus.glow:SetShown(active)
     r.open:SetShown(QSB.HasVoice(q))
     if Questie then
         r.open:SetNormalTexture("Interface\\AddOns\\Questie\\Icons\\QuestLog" .. (QSB.IsSpeaking(q) and "Stop" or "Play") .. "Button")
     else
         r.open:SetNormalTexture(QSB.IsSpeaking(q) and "Interface\\Buttons\\UI-StopButton" or ICON_OPEN)
     end
-    if q.failed then r.icon:SetVertexColor(1, 0.3, 0.3) else r.icon:SetVertexColor(1, 1, 1) end
+    if q.failed then r.icon:SetVertexColor(1, 0.3, 0.3) elseif active then r.icon:SetVertexColor(red, green, blue) else r.icon:SetVertexColor(1, 1, 1) end
 
     local tag = q.tag and (TAG .. "(" .. q.tag .. ")|r") or ""
     -- party marker: how many of your party have this quest
@@ -463,7 +467,7 @@ local function FillQuest(r, q, width, showDetails)
     r.tag:SetText(tag)
     local tagW = tag ~= "" and ((r.tag:GetStringWidth() or 0) + 4) or 0
     r.title:SetWidth(math.max(80, width - 30 - 24 - tagW))
-    r.title:SetText((active and "|cffffd100" or LevelColor(q.level)) .. "[" .. (q.level or "?") .. "] " .. q.title .. "|r")
+    r.title:SetText((selection == "guide" and "|cff40a6ff" or active and "|cffffd100" or LevelColor(q.level)) .. "[" .. (q.level or "?") .. "] " .. q.title .. "|r")
     r.title:SetShadowColor(0, 0, 0, 1)
     r.title:SetShadowOffset(1, -1)
     r.track:SetChecked(q.tracked)
@@ -831,28 +835,42 @@ function UI.Empty() return empty end
 ---------------------------------------------------------------------------
 local hooked = {}
 local suppressed = {}
+local function HideBlizzardTracker()
+    return db.settings.hideTracker and not db.hidden
+end
+local function SuppressTracker(f)
+    if f:IsShown() then suppressed[f] = true end
+    if not InCombatLockdown() or (f.IsProtected and not f:IsProtected()) then
+        f:Hide()
+    elseif f.SetAlpha then
+        -- A protected tracker may be shown by Blizzard during combat. Fade it
+        -- until PLAYER_REGEN_ENABLED lets us hide it properly.
+        if f.GetAlpha and not hooked[f].alpha then hooked[f].alpha = f:GetAlpha() end
+        f:SetAlpha(0)
+    end
+end
 -- restore = the player just switched hiding off (or closed us), so bring it back now
 function UI.ApplyTracker(restore)
     for _, name in ipairs({ "ObjectiveTrackerFrame", "QuestWatchFrame", "WatchFrame" }) do
         local f = _G[name]
         if f then
             if not hooked[f] and f.HookScript then
-                hooked[f] = true
+                hooked[f] = {}
                 f:HookScript("OnShow", function(self)
-                    if db.settings.hideTracker and not InCombatLockdown() then
-                        suppressed[self] = true
-                        self:Hide()
-                    end
+                    if HideBlizzardTracker() then SuppressTracker(self) end
                 end)
             end
-            if db.settings.hideTracker then
-                if not InCombatLockdown() then
-                    if f:IsShown() then suppressed[f] = true end
-                    f:Hide()
+            if HideBlizzardTracker() then
+                SuppressTracker(f)
+            elseif not InCombatLockdown() then
+                if hooked[f] and hooked[f].alpha ~= nil then
+                    f:SetAlpha(hooked[f].alpha)
+                    hooked[f].alpha = nil
                 end
-            elseif suppressed[f] and not InCombatLockdown() then
-                suppressed[f] = nil
-                f:Show()
+                if suppressed[f] then
+                    suppressed[f] = nil
+                    f:Show()
+                end
             end
         end
     end

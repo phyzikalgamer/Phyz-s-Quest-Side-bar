@@ -1,5 +1,12 @@
 # Phyz's Quest bar changelog
 
+## 0.5.5 - 2026-12-05
+
+- Allow manual quest selection while following Phyz Leveling, with manual choices taking priority for the quest arrow.
+- Show manual selections in yellow and guide quests in blue.
+- Suppress Blizzard's tracker when it reappears during combat, then hide it after combat.
+- Restore Blizzard's tracker when the custom sidebar is closed.
+
 ## 0.5.4 - 2026-11-18
 
 - Bind the original header texture file directly before applying atlas UV slices, preserving the border and cap pixels without atlas-local coordinate remapping.

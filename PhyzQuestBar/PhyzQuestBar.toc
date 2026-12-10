@@ -2,7 +2,7 @@
 ## Title: |cff66ddffPhyz's Quest bar|r
 ## Notes: Your whole quest log down the side of the screen, grouped by zone. The zone you're in opens by itself.
 ## Author: Phyz; based on Quest Sidebar by Kaeldrom
-## Version: 0.5.5
+## Version: 0.5.6
 ## SavedVariablesPerCharacter: PhyzQuestBarDB
 ## OptionalDeps: Spoken_Quests, PhyzLeveling, ShortestPathForever, QuestieDB, Questie
 ## AddonCompartmentFunc: PhyzQuestBar_Toggle

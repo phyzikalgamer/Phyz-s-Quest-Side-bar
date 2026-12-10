@@ -1,5 +1,10 @@
 # Phyz's Quest bar changelog
 
+## 0.5.6 - 2026-12-10
+
+- Stop background description, turn-in text and XP fallback reads from changing the quest-log selection, removing a possible trigger for the normal quest log opening by itself.
+- Read selection-dependent descriptions only when the player has already selected that quest; clicking quest titles still opens the log normally.
+
 ## 0.5.5 - 2026-12-05
 
 - Allow manual quest selection while following Phyz Leveling, with manual choices taking priority for the quest arrow.

@@ -115,29 +115,22 @@ function QSB.TagText(questID)
     return nil
 end
 
--- The quest's short objective text ("Scout the gazebo on Mystral Lake..."), cached
--- because reading it means briefly selecting the quest in Blizzard's log.
+-- Passive rendering must never change the quest-log selection: client UI or
+-- other addons can respond to selection changes by opening the quest window.
+local function IsLogSelection(q)
+    if C_QuestLog and C_QuestLog.GetSelectedQuest then
+        return C_QuestLog.GetSelectedQuest() == q.questID
+    end
+    return GetQuestLogSelection and GetQuestLogSelection() == q.index
+end
+
 local detailCache = {}
 function QSB.Details(q)
     if detailCache[q.questID] ~= nil then return detailCache[q.questID] or nil end
-    local text
-    if GetQuestLogQuestText then
-        if C_QuestLog and C_QuestLog.SetSelectedQuest then
-            local old = C_QuestLog.GetSelectedQuest and C_QuestLog.GetSelectedQuest()
-            C_QuestLog.SetSelectedQuest(q.questID)
-            local _, objectives = GetQuestLogQuestText()
-            text = objectives
-            if old and old ~= 0 then C_QuestLog.SetSelectedQuest(old) end
-        elseif SelectQuestLogEntry and GetQuestLogSelection then
-            local old = GetQuestLogSelection()
-            SelectQuestLogEntry(q.index)
-            local _, objectives = GetQuestLogQuestText()
-            text = objectives
-            if old and old > 0 then SelectQuestLogEntry(old) end
-        end
-    end
-    if text and (text == "" or IsSecret(text)) then text = nil end
-    detailCache[q.questID] = text or false
+    if not GetQuestLogQuestText or not IsLogSelection(q) then return nil end
+    local ok, _, text = pcall(GetQuestLogQuestText)
+    if not ok or type(text) ~= "string" or IsSecret(text) or text == "" then return nil end
+    detailCache[q.questID] = text
     return text
 end
 
@@ -147,18 +140,8 @@ local turnInCache = {}
 function QSB.TurnIn(q)
     if not q.complete or not GetQuestLogCompletionText then return nil end
     if turnInCache[q.questID] ~= nil then return turnInCache[q.questID] or nil end
-    local ok, text
-    if C_QuestLog and C_QuestLog.SetSelectedQuest then
-        local old = C_QuestLog.GetSelectedQuest and C_QuestLog.GetSelectedQuest()
-        C_QuestLog.SetSelectedQuest(q.questID)
-        ok, text = pcall(GetQuestLogCompletionText, q.index)
-        if old and old ~= 0 then C_QuestLog.SetSelectedQuest(old) end
-    elseif SelectQuestLogEntry and GetQuestLogSelection then
-        local old = GetQuestLogSelection()
-        SelectQuestLogEntry(q.index)
-        ok, text = pcall(GetQuestLogCompletionText, q.index)
-        if old and old > 0 then SelectQuestLogEntry(old) end
-    end
+    if not IsLogSelection(q) then return nil end
+    local ok, text = pcall(GetQuestLogCompletionText, q.index)
     if not ok or type(text) ~= "string" or text == "" or IsSecret(text) then text = nil end
     turnInCache[q.questID] = text or false
     return text
@@ -184,18 +167,8 @@ local function ReadXP(q)
     if not GetQuestLogRewardXP then return nil end
     local ok, xp = pcall(GetQuestLogRewardXP, q.questID)
     if ok and type(xp) == "number" and not IsSecret(xp) and xp > 0 then return xp end
-    -- older clients read the quest selected in the log
-    if C_QuestLog and C_QuestLog.SetSelectedQuest then
-        local old = C_QuestLog.GetSelectedQuest and C_QuestLog.GetSelectedQuest()
-        C_QuestLog.SetSelectedQuest(q.questID)
-        ok, xp = pcall(GetQuestLogRewardXP)
-        if old and old ~= 0 then C_QuestLog.SetSelectedQuest(old) end
-    elseif SelectQuestLogEntry and GetQuestLogSelection then
-        local old = GetQuestLogSelection()
-        SelectQuestLogEntry(q.index)
-        ok, xp = pcall(GetQuestLogRewardXP)
-        if old and old > 0 then SelectQuestLogEntry(old) end
-    end
+    -- Legacy no-argument readers are safe only for the existing selection.
+    if IsLogSelection(q) then ok, xp = pcall(GetQuestLogRewardXP) end
     if ok and type(xp) == "number" and not IsSecret(xp) and xp > 0 then return xp end
     return nil
 end
